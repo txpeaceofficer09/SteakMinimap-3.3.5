@@ -1,87 +1,322 @@
-SteakMinimap = SteakMinimap or {}
-local SteakMinimap = SteakMinimap
+SteakMinimap = {
+	--hotKey = "SHIFT-M",
+	hotKey = "M",
+	mapWidth = 1002,
+	mapHeight = 662,
+	textureWidth = 256,
+	textureHeight = 256,
+	mmWidth = 330, --312
+	mmHeight = 220,
+	tiles = {},
+	modules = {},
+	events = {
+		"PLAYER_ENTERING_WORLD",
+		--"WORLD_MAP_UPDATE",
+		--"ZONE_CHANGED",
+		--"ZONE_CHANGED_INDOORS",
+		--"WORLD_MAP_NAME_UPDATE",
+		"ZONE_CHANGED_NEW_AREA"
+	},
+	Init = function(self)
+		self.frame = CreateFrame("Frame", nil, UIParent)
+		self.scrollFrame = CreateFrame("ScrollFrame", nil, self.frame)
+		self.scrollChild = CreateFrame("Frame", nil, self.scrollFrame)
+		self.playerArrow = CreateFrame("Frame", nil, self.scrollChild)
 
-SteakMinimap.Modules = {}
-SteakMinimap.Frames = {}
+		self.toggleButton = CreateFrame("Button", "SteakMinimapToggleButton", UIParent)
+		self.toggleButton:SetScript("OnClick", function(_, button)
+			self:ToggleMap()
+		end)
 
-local mapBorder = CreateFrame("Frame", "SteakMapBorder", UIParent)
-mapBorder:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -1, 20)
-mapBorder:SetSize(220, 220)
-mapBorder:SetFrameStrata("LOW")
-SteakMinimap.Frames.MapBorder = mapBorder
+		SetOverrideBindingClick(self.frame, true, self.hotKey, "SteakMinimapToggleButton")
 
-function SteakMinimap:SetBackdrop(frame)
-	local borderColor = RAID_CLASS_COLORS[select(2, UnitClass("player"))]
+		self.scrollFrame:EnableKeyboard(false)
+		self.scrollFrame:EnableMouse(true)
+		self.scrollFrame:EnableMouseWheel(true)
 
-	frame:SetBackdrop({ bgFile = "Interface\\ChatFrame\\ChatFrameBackground", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1, insets = { left = -1, right = -1, top = -1, bottom = -1 } })
-	frame:SetBackdropColor(0, 0, 0, 0.8)
-	frame:SetBackdropBorderColor(borderColor.r or 1, borderColor.g or 0.5, borderColor.b or 0, 1)
-end
+		self.frame:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", 0, 20)
+		self.frame:SetSize(self.mmWidth, self.mmHeight)
 
-function SteakMinimap:CreateFont(frame, size)
-	local text = frame:CreateFontString(nil, "OVERLAY")
+		self.scrollFrame:SetPoint("TOPLEFT", self.frame, "TOPLEFT", 1, -1)
+		self.scrollFrame:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMRIGHT", -1, 1)
 
-	text:SetFont("Interface\\AddOns\\SteakMinimap\\Audiowide-Regular.ttf", size or 10, "OUTLINE")
+		self.Minimap = CreateFrame("Minimap", nil, UIParent, "SecureHandlerStateTemplate")
+		RegisterStateDriver(self.Minimap, "visibility", "[nocombat,noparty,noraid] show; hide")
 
-	return text
-end
+		self.Minimap:SetFrameLevel(50)
 
-function SteakMinimap:RegisterModule(module)
-	assert(module, "SteakMinimap:RegisterModule() requires a module")
+		local _, class = UnitClass("player")
+		local borderColor = RAID_CLASS_COLORS[class]
 
-	table.insert(self.Modules, module)
+		self.frame:SetBackdrop( { bgFile = "Interface\\DialogFrame\\UI-DialogBox-BackGround-Dark", edgeFile = "Interface\\Buttons\\WHITE8X8", tile = true, tileSize = 32, edgeSize = 1, insets = { left = 1, right = 1, top = 1, bottom = 1 } } )
+		self.frame:SetBackdropBorderColor(borderColor.r, borderColor.g, borderColor.b, 1)
 
-	module.Core = self
+		self.scrollFrame:SetFrameStrata("HIGH")
+		self.scrollFrame:SetFrameLevel(25)
 
-	if module.Events then
-		for _, event in ipairs(module.Events) do
-			self:RegisterEvent(event)
+		self.scrollChild:SetSize(self.mapWidth, self.mapHeight)
+		self.scrollFrame:SetScrollChild(self.scrollChild)
+
+		for i=1,12,1 do
+			local t = self.scrollChild:CreateTexture(nil, "ARTWORK")
+			t:SetSize(self.textureWidth, self.textureHeight)
+			table.insert(self.tiles, t)
+
+			if i == 1 then
+				t:SetPoint("TOPLEFT", self.scrollChild, "TOPLEFT", 0, 0)
+			elseif i == 5 then
+				t:SetPoint("TOPLEFT", self.tiles[1], "BOTTOMLEFT", 0, 0)
+			elseif i == 9 then
+				t:SetPoint("TOPLEFT", self.tiles[5], "BOTTOMLEFT", 0, 0)
+			else
+				t:SetPoint("LEFT", self.tiles[i-1], "RIGHT", 0, 0)
+			end
 		end
-	end
-end
 
-function SteakMinimap:RegisterEvent(event)
-	self.Frames.MapBorder:RegisterEvent(event)
-end
+		self.scrollChild:SetBackdrop( { bgFile = "Interface\\DialogFrame\\UI-DialogBox-BackGround-Dark", edgeFile = nil, tile = true, tileSize = 32, edgeSize = 0, insets = { left = 0, right = 0, top = 0, bottom = 0 } } )
 
-function SteakMinimap:OnEvent(event, ...)
-	if event == "PLAYER_ENTERING_WORLD" then
-		Minimap:ClearAllPoints()
-		Minimap:SetParent(mapBorder)
-		Minimap:SetPoint("CENTER", mapBorder, "CENTER", 0, 0)
-		Minimap:SetSize(mapBorder:GetWidth()-2, mapBorder:GetHeight()-2)
-		Minimap:SetScale(1)
-		Minimap:SetMaskTexture("Interface\\Buttons\\WHITE8X8")
-	end
+		self.playerArrow:SetSize(64, 64)
+		--self.playerArrow:SetPoint("CENTER", self.scrollFrame, "CENTER", 0, 0)
+		self.playerArrow:SetFrameLevel(self.scrollChild:GetFrameLevel() + 250)
 
-	for _, module in ipairs(self.Modules) do
-		if module.OnEvent and module.Initialized then
-			module:OnEvent(event, ...)
+		self.playerArrowTexture = self.playerArrow:CreateTexture(nil, "OVERLAY")
+		self.playerArrowTexture:SetAllPoints(self.playerArrow)
+		self.playerArrowTexture:SetTexture("Interface\\AddOns\\SteakMinimap\\Default.tga")
+
+		for _, event in ipairs(self.events) do
+			self.scrollFrame:RegisterEvent(event)
 		end
-	end
-end
 
-function SteakMinimap:OnUpdate(elapsed)
-	local start = debugprofilestop()
+		self.scrollFrame:SetScript("OnEvent", function(_, event, ...)
+			--print(event, ...)
+			if self[event] then
+				self[event](self, ...)
+			end
+		end)
 
-	for _, module in ipairs(self.Modules) do
-		if module.Initialize and not module.Initialized then
-			module:Initialize()
-			module.Initialized = true
+		self.scrollFrame:SetScript("OnUpdate", function(_, elapsed)
+			self:UpdateMapPos()
 
-			if debugprofilestop() - start >= 3 then return end
+			if self.textureUpdateDelay then
+				self.textureUpdateDelay = self.textureUpdateDelay - elapsed
+
+				if self.textureUpdateDelay <= 0 then
+					self.textureUpdateDelay = nil
+					self:UpdateTextures()
+				end
+			end
+		end)
+
+		self.scrollFrame:SetScript("OnMouseWheel", function(_, delta)
+			if self.currentView or "mini" == "full" then return end
+
+			if delta > 0 then
+				self.scrollChild:SetScale(math.min(self.scrollChild:GetScale()+0.05, 2))
+			else
+				self.scrollChild:SetScale(math.max(self.scrollChild:GetScale()-0.05, 0.4))
+			end
+
+			for _, module in ipairs(self.modules) do
+				if module.icons then
+					self:UpdateScale(module.icons)
+				end
+			end
+		end)
+
+		self.frame:SetScript("OnUpdate", function(_, elapsed)
+			for _, module in ipairs(self.modules) do
+				if module.OnUpdate then
+					module:OnUpdate(elapsed)
+				end
+			end
+		end)
+
+		self.frame:SetScript("OnEvent", function(_, event, ...)
+			for _, module in ipairs(self.modules) do
+				if module[event] then
+					module[event](module, ...)
+				end
+			end
+		end)
+	end,
+	QueueTextureUpdate = function(self)
+		self.textureUpdateDelay = 0.25
+	end,
+	MoveMinimap = function(self)
+		Minimap:SetPoint("CENTER", UIParent, "BOTTOMRIGHT", -165, 127)
+		Minimap:SetFrameStrata("DIALOG")
+		Minimap:SetAlpha(0)
+		Minimap:SetSize(135, 135)
+	end,
+	IsInCity = function(self)
+		local channels = { GetChannelList() }
+
+		for i=1, #channels, 2 do
+			local id, name = channels[i], channels[i+1]
+
+			if name:find("Trade") then return true end
 		end
-	end
 
-	for _, module in ipairs(self.Modules) do
-		if module.OnUpdate and module.Initialized then
-			module:OnUpdate(elapsed)
+		return false
+	end,
+	UpdateTextures = function(self)
+		local mapFileName, textureHeight, textureWidth = GetMapInfo()
+		local dungeonLevel = GetCurrentMapDungeonLevel()
+
+		if DungeonUsesTerrainMap() then dungeonLevel = dungeonLevel - 1 end
+
+		if not mapFileName then
+			if GetCurrentMapContinent() == WORLDMAP_COSMIC_ID then
+				mapFileName = "Cosmic"
+			else
+				mapFileName = "World"
+			end
 		end
+
+		local prefix = IsInInstance() and "Interface\\WorldMap\\" or "Interface\\AddOns\\SteakMinimap\\WorldMap\\"
+
+		--local textureKey = mapFileName .. ":" .. dungeonLevel .. ":" .. prefix
+
+		--if self.lastTextureKey or "" == textureKey then return end
+		--self.lastTextureKey = textureKey
+
+		--if GetTime() - (self.lastTextureUpdate or 0) < 1 then return end
+		--self.lastTextureUpdate = GetTime()
+
+		for i=1, NUM_WORLDMAP_DETAIL_TILES, 1 do
+			if dungeonLevel > 0 then
+				self.tiles[i]:SetTexture(prefix..mapFileName.."\\"..mapFileName..dungeonLevel.."_"..i)
+			else
+				self.tiles[i]:SetTexture(prefix..mapFileName.."\\"..mapFileName..i)
+			end
+		end
+	end,
+	UpdateScale = function(self, icons)
+		for _, icon in ipairs(icons) do
+			local scale = 1 / ( self.frame:GetEffectiveScale() / UIParent:GetEffectiveScale() )
+			icon:SetSize(16 * scale, 16 * scale)
+		end
+	end,
+	ToggleMap = function(self)
+		self.currentView = self.currentView or "mini"
+
+		self.frame:ClearAllPoints()
+
+		if self.currentView == "full" then
+			self.frame:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", 0, 20)
+			self.frame:SetSize(self.mmWidth, self.mmHeight)
+			self.currentView = "mini"
+			self.frame:SetFrameStrata("HIGH")
+			self.Minimap:SetFrameStrata("HIGH")
+		else
+			self.frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+			self.frame:SetSize(self.mapWidth, self.mapHeight)
+			self.currentView = "full"
+			self.frame:SetFrameStrata("DIALOG")
+			self.Minimap:SetFrameStrata("DIALOG")
+		end
+	end,
+	UpdateMapPos = function(self)
+		local unitX, unitY = GetPlayerMapPosition("player")
+
+		if unitX == 0 and unitY == 0 then
+			self.playerArrow:Hide()
+			return
+		end
+
+		self.playerArrow:Show()
+
+		local facing = GetPlayerFacing()
+
+		if facing then self.playerArrowTexture:SetRotation(facing) end
+
+		local mapWidth = self.scrollChild:GetWidth()
+		local mapHeight = self.scrollChild:GetHeight()
+		local currentScale = self.scrollChild:GetScale()
+
+		self.playerArrow:SetPoint("CENTER", self.scrollChild, "TOPLEFT", unitX * mapWidth * currentScale, -unitY * mapHeight * currentScale)
+
+		local scrollX = ((unitX * mapWidth * currentScale) - (self.scrollFrame:GetWidth() / 2)) / currentScale
+		local scrollY = ((unitY * mapHeight * currentScale) - (self.scrollFrame:GetHeight() / 2)) / currentScale
+
+		self.Minimap:ClearAllPoints()
+		self.Minimap:SetPoint("CENTER", UIParent, "CENTER", self.scrollFrame:GetLeft() + scrollX, self.scrollFrame:GetTop() - scrollY)
+
+		if self.currentView == "full" then
+			self.scrollFrame:SetHorizontalScroll(0)
+			self.scrollFrame:SetVerticalScroll(0)
+			return
+		end
+
+		if math.abs(scrollX - (self.lastScrollX or 0)) > 0.001 then
+			self.scrollFrame:SetHorizontalScroll(scrollX)
+			self.lastScrollX = scrollX
+		end
+
+		if math.abs(scrollY - (self.lastScrollY or 0)) > 0.001 then
+			self.scrollFrame:SetVerticalScroll(scrollY)
+			self.lastScrollY = scrollY
+		end
+	end,
+	PLAYER_ENTERING_WORLD = function(self)
+		self.lastScrollX = 0
+		self.lastScrollY = 0
+
+		SetMapToCurrentZone()
+		self:QueueTextureUpdate()
+		--self:UpdateTextures()
+		--self:MoveMinimap()
+	end,
+	WORLD_MAP_UPDATE = function(self)
+		self:UpdateTextures()
+		--self:MoveMinimap()
+	end,
+	ZONE_CHANGED = function(self)
+		self.lastScrollX = 0
+		self.lastScrollY = 0
+
+		SetMapToCurrentZone()
+		self:QueueTextureUpdate()
+	end,
+	ZONE_CHANGED_INDOORS = function(self)
+		self.lastScrollX = 0
+		self.lastScrollY = 0
+
+		SetMapToCurrentZone()
+		self:QueueTextureUpdate()
+	end,
+	WORLD_MAP_NAME_UPDATE = function(self)
+		self:UpdateTextures()
+	end,
+	ZONE_CHANGED_NEW_AREA = function(self)
+		self.lastScrollX = 0
+		self.lastScrollY = 0
+
+		SetMapToCurrentZone()
+		self:QueueTextureUpdate()
+	end,
+	RegisterModule = function(self, module)
+		if not module then return end
+
+		table.insert(self.modules, module)
+
+		if module.events then
+			for _, event in ipairs(module.events) do
+				self.frame:RegisterEvent(event)
+			end
+		end
+
+		if module.Init then
+			module:Init()
+		end
+	end,
+	CreateFont = function(self, frame, size)
+		local text = frame:CreateFontString(nil, "OVERLAY")
+
+		text:SetFont("Interface\\AddOns\\SteakMinimap\\Audiowide-Regular.ttf", size or 10, "OUTLINE")
+
+		return text
 	end
-end
+}
 
-mapBorder:SetScript("OnEvent", function(_, event, ...) SteakMinimap:OnEvent(event, ...) end)
-mapBorder:SetScript("OnUpdate", function(_, elapsed) SteakMinimap:OnUpdate(elapsed) end)
-
-SteakMinimap:SetBackdrop(mapBorder)
-SteakMinimap:RegisterEvent("PLAYER_ENTERING_WORLD")
+SteakMinimap:Init()

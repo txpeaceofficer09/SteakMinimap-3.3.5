@@ -1,0 +1,7 @@
+## Interface: 30300
+## Title: SteakMinimap: Quests
+## Notes: Display quest locations on SteakMinimap.
+## Version: 1.0.0
+## Author: SoonBeSteak
+## Dependencies: SteakMinimap
+Core.lua

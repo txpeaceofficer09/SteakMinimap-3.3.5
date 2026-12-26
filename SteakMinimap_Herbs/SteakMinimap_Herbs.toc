@@ -1,0 +1,8 @@
+## Interface: 30300
+## Title: SteakMinimap: Herbs
+## Notes: Add herb tracking to SteakMinimap.
+## Version: 1.0.0
+## Author: SoonBeSteak
+## Dependencies: SteakMinimap
+## SavedVariables: SteakHerbDB
+Core.lua

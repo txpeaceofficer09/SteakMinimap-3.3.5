@@ -5,7 +5,7 @@
 ## Author: SoonBeSteak
 ## Version: 1.0.7
 ## OptionalDeps: GatherMate
-## SavedVariables: SteakMinimapDB, SteakMinimapZones, SteakFlightPathDB, SteakRepairVendorDB, SteakReagentVendorDB, SteakHerbDB, SteakMapConfigDB
+## SavedVariables: SteakMinimapZones, SteakFlightPathDB, SteakRepairVendorDB, SteakReagentVendorDB, SteakHerbDB, SteakMapConfigDB
 Core.lua
 #Corpse.lua
 #buttons.lua
@@ -13,10 +13,9 @@ Core.lua
 #poi.lua
 #Coords.lua
 #ZoneText.lua
-QuestLog.lua
+#QuestLog.lua
 #Units.lua
-Herbs.lua
-Mine.lua
+#Herbs.lua
 #FlightPaths.lua
 #QuestIcons.lua
 #Repair.lua

@@ -1,0 +1,8 @@
+## Interface: 30300
+## Title: SteakMinimap: FlightPaths
+## Notes: Learn flight paths and display them on SteakMinimap.
+## Version: 1.0.0
+## Author: SoonBeSteak
+## Dependencies: SteakMinimap
+## SavedVariables: SteakFlightPathDB
+Core.lua

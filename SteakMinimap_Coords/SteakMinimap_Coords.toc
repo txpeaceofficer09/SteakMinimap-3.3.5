@@ -1,5 +1,5 @@
 ## Interface: 30300
-## Title: SteakMinimap_Coords
+## Title: SteakMinimap: Coords
 ## Notes: Display coordinate text on Steak Minimap.
 ## Version: 1.0.0
 ## Author: Soonbesteak

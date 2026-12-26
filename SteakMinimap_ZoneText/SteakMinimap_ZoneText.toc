@@ -1,5 +1,5 @@
 ## Interface: 30300
-## Title: SteakMinimap_ZoneText
+## Title: SteakMinimap: ZoneText
 ## Notes: Display zone text on Steak Minimap.
 ## Version: 1.0.0
 ## Author: Soonbesteak

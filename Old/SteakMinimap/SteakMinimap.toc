@@ -1,0 +1,24 @@
+## Interface: 30300
+## Title: SteakMinimap
+## Notes: Customize the minimap.
+## DefaultState: enabled
+## Author: SoonBeSteak
+## Version: 1.0.7
+## OptionalDeps: GatherMate
+## SavedVariables: SteakMinimapDB, SteakMinimapZones, SteakFlightPathDB, SteakRepairVendorDB, SteakReagentVendorDB, SteakHerbDB, SteakMapConfigDB
+Core.lua
+#Corpse.lua
+#buttons.lua
+#Minimap.lua
+#poi.lua
+#Coords.lua
+#ZoneText.lua
+QuestLog.lua
+#Units.lua
+Herbs.lua
+Mine.lua
+#FlightPaths.lua
+#QuestIcons.lua
+#Repair.lua
+#Questie.lua
+#Options.lua

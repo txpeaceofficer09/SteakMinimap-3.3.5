@@ -1,0 +1,7 @@
+## Interface: 30300
+## Title: SteakMinimap: POI
+## Notes: Display POI on SteakMinimap.
+## Version: 1.0.0
+## Author: SoonBeSteak
+## Dependencies: SteakMinimap
+Core.lua

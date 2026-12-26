@@ -1,0 +1,7 @@
+## Interface: 30300
+## Title: SteakMinimap: Units
+## Notes: Display unit markers on SteakMinimap.
+## Version: 1.0.0
+## Author: SoonBeSteak
+## Dependencies: SteakMinimap
+Core.lua
