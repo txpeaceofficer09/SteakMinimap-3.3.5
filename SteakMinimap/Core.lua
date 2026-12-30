@@ -12,11 +12,72 @@ SteakMinimap = {
 	events = {
 		"PLAYER_ENTERING_WORLD",
 		--"WORLD_MAP_UPDATE",
-		--"ZONE_CHANGED",
+		"ZONE_CHANGED",
 		--"ZONE_CHANGED_INDOORS",
 		--"WORLD_MAP_NAME_UPDATE",
 		"ZONE_CHANGED_NEW_AREA"
 	},
+	--overlays = {},
+	Settings = {
+		[493] = {
+			["mini"] = {
+				["size"] = 60,
+				["scale"] = 1,
+				["alpha"] = 0,
+				["zoom"] = 1
+			},
+			["full"] = {
+				["size"] = 60,
+				["scale"] = 1,
+				["alpha"] = 0,
+				["zoom"] = 1
+			}
+		},
+		[496] = {
+			["mini"] = {
+				["size"] = 150,
+				["scale"] = 1,
+				["alpha"] = 0,
+				["zoom"] = 1
+			},
+			["full"] = {
+				["size"] = 150,
+				["scale"] = 1,
+				["alpha"] = 0,
+				["zoom"] = 1
+			}
+		},
+		[505] = {
+			["mini"] = {
+				["size"] = 220,
+				["scale"] = 0.75,
+				["alpha"] = 0,
+				["zoom"] = 1
+			},
+			["full"] = {
+				["size"] = 220,
+				["scale"] = 1,
+				["alpha"] = 0,
+				["zoom"] = 1
+			}
+		},
+		[511] = {
+			["mini"] = {
+				["size"] = 150,
+				["scale"] = 1,
+				["alpha"] = 0,
+				["zoom"] = 1
+			},
+			["full"] = {
+				["size"] = 150,
+				["scale"] = 1,
+				["alpha"] = 0,
+				["zoom"] = 1
+			}
+		}
+	},
+	Minimap = Minimap,
+	--Minimap = CreateFrame("Minimap", nil, self.MinimapParent),
 	Init = function(self)
 		self.frame = CreateFrame("Frame", nil, UIParent)
 		self.scrollFrame = CreateFrame("ScrollFrame", nil, self.frame)
@@ -40,10 +101,22 @@ SteakMinimap = {
 		self.scrollFrame:SetPoint("TOPLEFT", self.frame, "TOPLEFT", 1, -1)
 		self.scrollFrame:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMRIGHT", -1, 1)
 
-		self.Minimap = CreateFrame("Minimap", nil, UIParent, "SecureHandlerStateTemplate")
-		RegisterStateDriver(self.Minimap, "visibility", "[nocombat,noparty,noraid] show; hide")
+		self.MinimapParent = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
+		RegisterStateDriver(self.MinimapParent, "visibility", "[nocombat,noparty,noraid] show; hide")
 
-		self.Minimap:SetFrameLevel(50)
+		self.MinimapParent:SetFrameStrata("TOOLTIP")
+		self.Minimap:SetFrameStrata("TOOLTIP")
+		self.MinimapParent:SetFrameLevel(50)
+		self.Minimap:SetFrameLevel(self.MinimapParent:GetFrameLevel()+1)
+
+		self.MinimapParent:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", 0, 20)
+		self.MinimapParent:SetSize(self.mmWidth, self.mmHeight)
+
+		self.Minimap:SetParent(self.MinimapParent)
+		self.Minimap:ClearAllPoints()
+		self.Minimap:SetSize(135, 135)
+		self.Minimap:SetAlpha(1)
+		self.Minimap:Show()
 
 		local _, class = UnitClass("player")
 		local borderColor = RAID_CLASS_COLORS[class]
@@ -76,7 +149,6 @@ SteakMinimap = {
 		self.scrollChild:SetBackdrop( { bgFile = "Interface\\DialogFrame\\UI-DialogBox-BackGround-Dark", edgeFile = nil, tile = true, tileSize = 32, edgeSize = 0, insets = { left = 0, right = 0, top = 0, bottom = 0 } } )
 
 		self.playerArrow:SetSize(64, 64)
-		--self.playerArrow:SetPoint("CENTER", self.scrollFrame, "CENTER", 0, 0)
 		self.playerArrow:SetFrameLevel(self.scrollChild:GetFrameLevel() + 250)
 
 		self.playerArrowTexture = self.playerArrow:CreateTexture(nil, "OVERLAY")
@@ -111,16 +183,20 @@ SteakMinimap = {
 			if self.currentView or "mini" == "full" then return end
 
 			if delta > 0 then
-				self.scrollChild:SetScale(math.min(self.scrollChild:GetScale()+0.05, 2))
+				--self.scrollChild:SetScale(math.min(self.scrollChild:GetScale()+0.05, 2))
+				self:SetScale(math.min(self.scrollChild:GetScale()+0.05, 2))
 			else
-				self.scrollChild:SetScale(math.max(self.scrollChild:GetScale()-0.05, 0.4))
+				--self.scrollChild:SetScale(math.max(self.scrollChild:GetScale()-0.05, 0.4))
+				self:SetScale(math.max(self.scrollChild:GetScale()-0.05, 0.4))
 			end
 
+			--[[
 			for _, module in ipairs(self.modules) do
 				if module.icons then
 					self:UpdateScale(module.icons)
 				end
 			end
+			]]
 		end)
 
 		self.frame:SetScript("OnUpdate", function(_, elapsed)
@@ -138,6 +214,49 @@ SteakMinimap = {
 				end
 			end
 		end)
+
+		self.lastScrollX = 0
+		self.lastScrollY = 0
+
+		SetMapToCurrentZone()
+		self:QueueTextureUpdate()
+	end,
+	UpdateMinimap = function(self)
+		local mapID = GetCurrentMapAreaID() or 0
+		local settings = self.Settings[mapID] or {}
+		local view = self.currentView or "mini"
+		settings = settings[view] or {}
+
+		self:SetScale(settings.scale or 1)
+		self.Minimap:SetSize(settings.size or 220, settings.size or 220)
+		self.Minimap:SetZoom(settings.zoom or 3)
+		self.Minimap:SetAlpha(settings.alpha or 1)
+
+		if self.Minimap:GetFrameStrata() ~= "HIGH" then
+			self.Minimap:SetFrameStrata("HIGH")
+			self.Minimap:SetFrameLevel(self.frame:GetFrameLevel() + 25)
+		end
+	end,
+	SetScale = function(self, scale)
+		self.scrollChild:SetScale(scale)
+
+		--[[
+		for _, overlay in ipairs(self.overlays) do
+			overlay:SetScale(scale)
+		end
+		]]
+
+		for _, module in ipairs(self.modules) do
+			if module.icons then
+				self:UpdateScale(module.icons)
+			end
+		end
+
+		local parentScale = self.scrollChild:GetEffectiveScale()
+		local uiScale = UIParent:GetEffectiveScale()
+		local scale = uiScale / parentScale
+
+		self.playerArrow:SetSize(64 * scale, 64 * scale)
 	end,
 	QueueTextureUpdate = function(self)
 		self.textureUpdateDelay = 0.25
@@ -192,8 +311,11 @@ SteakMinimap = {
 		end
 	end,
 	UpdateScale = function(self, icons)
+		local parentScale = self.scrollChild:GetEffectiveScale()
+		local uiScale = UIParent:GetEffectiveScale()
+		local scale = uiScale / parentScale
+
 		for _, icon in ipairs(icons) do
-			local scale = 1 / ( self.frame:GetEffectiveScale() / UIParent:GetEffectiveScale() )
 			icon:SetSize(16 * scale, 16 * scale)
 		end
 	end,
@@ -201,20 +323,33 @@ SteakMinimap = {
 		self.currentView = self.currentView or "mini"
 
 		self.frame:ClearAllPoints()
+		self.MinimapParent:ClearAllPoints()
 
 		if self.currentView == "full" then
 			self.frame:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", 0, 20)
 			self.frame:SetSize(self.mmWidth, self.mmHeight)
 			self.currentView = "mini"
-			self.frame:SetFrameStrata("HIGH")
-			self.Minimap:SetFrameStrata("HIGH")
+			--self.frame:SetFrameStrata("HIGH")
+			--self.MinimapParent:SetFrameStrata("TOOLTIP")
+			--self.Minimap:SetFrameStrata("TOOLTIP")
+			self.MinimapParent:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", 0, 20)
+			self.MinimapParent:SetSize(self.mmWidth, self.mmHeight)
 		else
 			self.frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
 			self.frame:SetSize(self.mapWidth, self.mapHeight)
 			self.currentView = "full"
-			self.frame:SetFrameStrata("DIALOG")
-			self.Minimap:SetFrameStrata("DIALOG")
+			--self.frame:SetFrameStrata("HIGH")
+			--self.MinimapParent:SetFrameStrata("TOOLTIP")
+			--self.Minimap:SetFrameStrata("TOOLTIP")
+			self.MinimapParent:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+			self.MinimapParent:SetSize(self.mapWidth, self.mapHeight)
 		end
+
+		self.lastScrollX = 0
+		self.lastScrollY = 0
+
+		SetMapToCurrentZone()
+		self:QueueTextureUpdate()
 	end,
 	UpdateMapPos = function(self)
 		local unitX, unitY = GetPlayerMapPosition("player")
@@ -234,19 +369,26 @@ SteakMinimap = {
 		local mapHeight = self.scrollChild:GetHeight()
 		local currentScale = self.scrollChild:GetScale()
 
-		self.playerArrow:SetPoint("CENTER", self.scrollChild, "TOPLEFT", unitX * mapWidth * currentScale, -unitY * mapHeight * currentScale)
+		--local scrollX = ((unitX * mapWidth * currentScale) - (self.scrollFrame:GetWidth() / 2)) / currentScale
+		--local scrollY = ((unitY * mapHeight * currentScale) - (self.scrollFrame:GetHeight() / 2)) / currentScale
 
 		local scrollX = ((unitX * mapWidth * currentScale) - (self.scrollFrame:GetWidth() / 2)) / currentScale
 		local scrollY = ((unitY * mapHeight * currentScale) - (self.scrollFrame:GetHeight() / 2)) / currentScale
 
+		--self.playerArrow:SetPoint("CENTER", self.scrollChild, "TOPLEFT", unitX * mapWidth * currentScale, -unitY * mapHeight * currentScale)
+		self.playerArrow:SetPoint("CENTER", self.scrollChild, "TOPLEFT", unitX * mapWidth, -unitY * mapHeight)
+
 		self.Minimap:ClearAllPoints()
-		self.Minimap:SetPoint("CENTER", UIParent, "CENTER", self.scrollFrame:GetLeft() + scrollX, self.scrollFrame:GetTop() - scrollY)
+		self:UpdateMinimap()
 
 		if self.currentView == "full" then
 			self.scrollFrame:SetHorizontalScroll(0)
 			self.scrollFrame:SetVerticalScroll(0)
+			self.Minimap:SetPoint("CENTER", self.MinimapParent, "TOPLEFT", unitX * mapWidth, -unitY * mapHeight)
 			return
 		end
+
+		self.Minimap:SetPoint("CENTER", self.MinimapParent, "CENTER", 0, 0)
 
 		if math.abs(scrollX - (self.lastScrollX or 0)) > 0.001 then
 			self.scrollFrame:SetHorizontalScroll(scrollX)
@@ -307,8 +449,25 @@ SteakMinimap = {
 		end
 
 		if module.Init then
-			module:Init()
+			module.Init(module)
 		end
+
+		-- Call certain module functions that may not be fired on initial load because the event was triggered before the module loaded.
+		for _, func in ipairs({"PLAYER_LOGIN", "PLAYER_ENTERING_WORLD"}) do
+			if module[func] then
+				module[func](module)
+			end
+		end
+
+		--[[
+		if module.PLAYER_LOGIN then
+			module.PLAYER_LOGIN(module)
+		end
+
+		if module.PLAYER_ENTERING_WORLD then
+			module.PLAYER_ENTERING_WORLD(module)
+		end
+		]]
 	end,
 	CreateFont = function(self, frame, size)
 		local text = frame:CreateFontString(nil, "OVERLAY")

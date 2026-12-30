@@ -90,10 +90,12 @@ local Module = {
 
 	    local mapID = GetCurrentMapAreaID()
 
+		--[[
 	    if not mapID or mapID == 0 then
 	        SetMapToCurrentZone()
 	        mapID = GetCurrentMapAreaID()
 	    end
+		]]
 
 	    if not mapID or mapID == 0 then return end
 

@@ -1,5 +1,6 @@
 local Module = {
 	icons = {},
+	size = 8,
 	Init = function(self)
 		self.parent = SteakMinimap.scrollChild
 		self.frame = CreateFrame("Frame", nil, self.parent)
@@ -24,7 +25,7 @@ local Module = {
 
 					if not dot then
 						dot = CreateFrame("Frame", nil, self.frame)
-						dot:SetSize(10, 10)
+						dot:SetSize(self.size, self.size)
 
 						local icon = dot:CreateTexture(nil, "BACKGROUND")
 						icon:SetAllPoints(dot)

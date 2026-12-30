@@ -31,10 +31,8 @@
 			--self.frame:SetSize(50, 50)
 			self.frame:SetPoint("BOTTOMRIGHT", self.border, "TOPRIGHT", 0, 4)
 			self.frame:SetPoint("BOTTOMLEFT", self.border, "TOPLEFT", 0, 4)
-			--self.frame:SetFrameStrata("HIGH")
+			self.frame:SetFrameStrata("HIGH")
 			--self.frame:SetFrameLevel(self.frame:GetFrameLevel() + 30)
-
-			self.frame:SetFrameStrata("DIALOG")
 
 			--[[
 			self.ToggleMap = SteakMinimap.ToggleMap
@@ -194,6 +192,8 @@
 			for i, button in ipairs(buttons) do
 				button:ClearAllPoints()
 				button:SetParent(self.frame)
+				button:SetFrameStrata(self.frame:GetFrameStrata())
+				button:SetFrameLevel(self.frame:GetFrameLevel()+1)
 
 				if i % self.maxColumns == 1 and i ~= 1 then
 					x = 0
