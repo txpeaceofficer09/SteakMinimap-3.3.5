@@ -26,6 +26,7 @@ local Module = {
 					if not dot then
 						dot = CreateFrame("Frame", nil, self.frame)
 						dot:SetSize(self.size, self.size)
+						dot.size = self.size
 
 						local icon = dot:CreateTexture(nil, "BACKGROUND")
 						icon:SetAllPoints(dot)

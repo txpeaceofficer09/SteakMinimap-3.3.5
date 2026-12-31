@@ -42,6 +42,7 @@ local Module = {
 				poi = CreateFrame("Button", nil, self.frame)
 
 				poi:SetSize(24, 24)
+				poi.size = 24
 				poi:SetFrameLevel(self.frame:GetFrameLevel()+1)
 
 				local tex = poi:CreateTexture(nil, "BACKGROUND")

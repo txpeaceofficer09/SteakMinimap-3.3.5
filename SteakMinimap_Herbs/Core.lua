@@ -118,10 +118,14 @@ local Module = {
 	        local icon = self.icons[i]
 
 	        if not icon then
-	            icon = CreateFrame("Button", nil, self.frame)
-	            icon:SetSize(16, 16)
-	            icon:SetFrameStrata("HIGH")
-	            icon:SetFrameLevel(self.frame:GetFrameLevel() + 5)
+	            --icon = CreateFrame("Button", nil, self.frame)
+				icon = CreateFrame("Button", nil, self.parent)
+	            icon:SetSize(12, 12)
+				icon.size = 12
+	            --icon:SetFrameStrata("HIGH")
+				icon:SetFrameStrata(self.parent:GetFrameStrata())
+	            --icon:SetFrameLevel(self.frame:GetFrameLevel() + 5)
+				icon:SetFrameLevel(self.parent:GetFrameLevel() + 1)
 
 	            local tex = icon:CreateTexture(nil, "ARTWORK")
 	            tex:SetAllPoints(icon)
@@ -155,7 +159,8 @@ local Module = {
 
 	        icon:ClearAllPoints()
 
-	        icon:SetPoint("CENTER", self.frame, "TOPLEFT", v.x * mapW, -v.y * mapH)
+	        --icon:SetPoint("CENTER", self.frame, "TOPLEFT", v.x * mapW, -v.y * mapH)
+			icon:SetPoint("CENTER", self.parent, "TOPLEFT", v.x * mapW, -v.y * mapH)
 
 	        icon.text:SetText(v.name)
 	        icon:Show()

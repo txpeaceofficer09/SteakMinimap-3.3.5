@@ -11,12 +11,13 @@ SteakMinimap = {
 	modules = {},
 	events = {
 		"PLAYER_ENTERING_WORLD",
-		--"WORLD_MAP_UPDATE",
+		"WORLD_MAP_UPDATE",
 		"ZONE_CHANGED",
-		--"ZONE_CHANGED_INDOORS",
+		"ZONE_CHANGED_INDOORS",
 		--"WORLD_MAP_NAME_UPDATE",
 		"ZONE_CHANGED_NEW_AREA"
 	},
+	currentMap = {},
 	--overlays = {},
 	Settings = {
 		[493] = {
@@ -35,13 +36,13 @@ SteakMinimap = {
 		},
 		[496] = {
 			["mini"] = {
-				["size"] = 150,
-				["scale"] = 1,
+				["size"] = 90,
+				["scale"] = 1.4,
 				["alpha"] = 0,
 				["zoom"] = 1
 			},
 			["full"] = {
-				["size"] = 150,
+				["size"] = 60,
 				["scale"] = 1,
 				["alpha"] = 0,
 				["zoom"] = 1
@@ -74,6 +75,48 @@ SteakMinimap = {
 				["alpha"] = 0,
 				["zoom"] = 1
 			}
+		},
+		[522] = {
+			["mini"] = {
+				["size"] = 165,
+				["scale"] = 1.4,
+				["alpha"] = 0,
+				["zoom"] = 1
+			},
+			["full"] = {
+				["size"] = 200,
+				["scale"] = 1,
+				["alpha"] = 1,
+				["zoom"] = 1
+			}
+		},
+		[525] = {
+			["mini"] = {
+				["size"] = 165,
+				["scale"] = 1.4,
+				["alpha"] = 0,
+				["zoom"] = 1
+			},
+			["full"] = {
+				["size"] = 200,
+				["scale"] = 1,
+				["alpha"] = 1,
+				["zoom"] = 1
+			}
+		},
+		[531] = {
+			["mini"] = {
+				["size"] = 165,
+				["scale"] = 1.4,
+				["alpha"] = 0,
+				["zoom"] = 1
+			},
+			["full"] = {
+				["size"] = 200,
+				["scale"] = 1,
+				["alpha"] = 1,
+				["zoom"] = 1
+			}
 		}
 	},
 	Minimap = Minimap,
@@ -104,9 +147,16 @@ SteakMinimap = {
 		self.MinimapParent = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
 		RegisterStateDriver(self.MinimapParent, "visibility", "[nocombat,noparty,noraid] show; hide")
 
-		self.MinimapParent:SetFrameStrata("TOOLTIP")
-		self.Minimap:SetFrameStrata("TOOLTIP")
-		self.MinimapParent:SetFrameLevel(50)
+		--self.MinimapParent:SetFrameStrata("TOOLTIP")
+		--self.Minimap:SetFrameStrata("TOOLTIP")
+		--self.MinimapParent:SetFrameLevel(50)
+
+		self.Minimap:EnableMouse(false)
+		self.Minimap:SetClassBlipTexture("Interface\\AddOns\\SteakMinimap\\transparent.tga")
+
+		self.MinimapParent:SetFrameStrata(self.scrollChild:GetFrameStrata())
+		self.Minimap:SetFrameStrata(self.MinimapParent:GetFrameStrata())
+		self.MinimapParent:SetFrameLevel(self.scrollChild:GetFrameLevel()+1)
 		self.Minimap:SetFrameLevel(self.MinimapParent:GetFrameLevel()+1)
 
 		self.MinimapParent:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", 0, 20)
@@ -240,12 +290,6 @@ SteakMinimap = {
 	SetScale = function(self, scale)
 		self.scrollChild:SetScale(scale)
 
-		--[[
-		for _, overlay in ipairs(self.overlays) do
-			overlay:SetScale(scale)
-		end
-		]]
-
 		for _, module in ipairs(self.modules) do
 			if module.icons then
 				self:UpdateScale(module.icons)
@@ -278,7 +322,28 @@ SteakMinimap = {
 
 		return false
 	end,
+	CheckMap = function(self)
+		local mapFileName, textureHeight, textureWidth = GetMapInfo()
+		local dungeonLevel = GetCurrentMapDungeonLevel()
+		local mapID = GetCurrentMapAreaID()
+		local continent = GetCurrentMapContinent()
+
+		if self.currentMap.mapID or 0 == mapID and self.currentMap.dungeonLevel or 0 == dungeonLevel then return end
+
+		mapFileName = mapFileName or continent == WORLDMAP_COSMIC_ID and "Cosmic" or "World"
+
+		self.currentMap.mapFileName = mapFileName
+		self.currentMap.textureHeight = textureHeight
+		self.currentMap.textureWidth = textureWidth
+		self.currentMap.mapID = mapID
+		self.currentMap.prefix = IsInInstance() and "Interface\\WorldMap\\" or "Interface\\AddOns\\SteakMinimap\\WorldMap\\"
+		self.currentMap.dungeonTerrainMap = DungeonUsesTerrainMap()
+		self.currentMap.dungeonLevel = self.currentMap.dungeonTerrainMap and dungeonLevel - 1 or dungeonLevel
+
+		self:QueueTextureUpdate()
+	end,
 	UpdateTextures = function(self)
+		--[[
 		local mapFileName, textureHeight, textureWidth = GetMapInfo()
 		local dungeonLevel = GetCurrentMapDungeonLevel()
 
@@ -293,14 +358,11 @@ SteakMinimap = {
 		end
 
 		local prefix = IsInInstance() and "Interface\\WorldMap\\" or "Interface\\AddOns\\SteakMinimap\\WorldMap\\"
+		]]
 
-		--local textureKey = mapFileName .. ":" .. dungeonLevel .. ":" .. prefix
-
-		--if self.lastTextureKey or "" == textureKey then return end
-		--self.lastTextureKey = textureKey
-
-		--if GetTime() - (self.lastTextureUpdate or 0) < 1 then return end
-		--self.lastTextureUpdate = GetTime()
+		local prefix = self.currentMap.prefix
+		local mapFileName = self.currentMap.mapFileName
+		local dungeonLevel = tonumber(self.currentMap.dungeonLevel or 0)
 
 		for i=1, NUM_WORLDMAP_DETAIL_TILES, 1 do
 			if dungeonLevel > 0 then
@@ -316,7 +378,7 @@ SteakMinimap = {
 		local scale = uiScale / parentScale
 
 		for _, icon in ipairs(icons) do
-			icon:SetSize(16 * scale, 16 * scale)
+			icon:SetSize(icon.size or 16 * scale, icon.size or 16 * scale)
 		end
 	end,
 	ToggleMap = function(self)
@@ -349,7 +411,8 @@ SteakMinimap = {
 		self.lastScrollY = 0
 
 		SetMapToCurrentZone()
-		self:QueueTextureUpdate()
+		--self:QueueTextureUpdate()
+		self:CheckMap()
 	end,
 	UpdateMapPos = function(self)
 		local unitX, unitY = GetPlayerMapPosition("player")
@@ -375,7 +438,6 @@ SteakMinimap = {
 		local scrollX = ((unitX * mapWidth * currentScale) - (self.scrollFrame:GetWidth() / 2)) / currentScale
 		local scrollY = ((unitY * mapHeight * currentScale) - (self.scrollFrame:GetHeight() / 2)) / currentScale
 
-		--self.playerArrow:SetPoint("CENTER", self.scrollChild, "TOPLEFT", unitX * mapWidth * currentScale, -unitY * mapHeight * currentScale)
 		self.playerArrow:SetPoint("CENTER", self.scrollChild, "TOPLEFT", unitX * mapWidth, -unitY * mapHeight)
 
 		self.Minimap:ClearAllPoints()
@@ -405,12 +467,14 @@ SteakMinimap = {
 		self.lastScrollY = 0
 
 		SetMapToCurrentZone()
-		self:QueueTextureUpdate()
+		--self:QueueTextureUpdate()
+		self:CheckMap()
 		--self:UpdateTextures()
 		--self:MoveMinimap()
 	end,
 	WORLD_MAP_UPDATE = function(self)
-		self:UpdateTextures()
+		self:CheckMap()
+		--self:UpdateTextures()
 		--self:MoveMinimap()
 	end,
 	ZONE_CHANGED = function(self)
@@ -418,24 +482,28 @@ SteakMinimap = {
 		self.lastScrollY = 0
 
 		SetMapToCurrentZone()
-		self:QueueTextureUpdate()
+		--self:QueueTextureUpdate()
+		self:CheckMap()
 	end,
 	ZONE_CHANGED_INDOORS = function(self)
 		self.lastScrollX = 0
 		self.lastScrollY = 0
 
 		SetMapToCurrentZone()
-		self:QueueTextureUpdate()
+		--self:QueueTextureUpdate()
+		self:CheckMap()
 	end,
 	WORLD_MAP_NAME_UPDATE = function(self)
-		self:UpdateTextures()
+		self:CheckMap()
+		--self:UpdateTextures()
 	end,
 	ZONE_CHANGED_NEW_AREA = function(self)
 		self.lastScrollX = 0
 		self.lastScrollY = 0
 
 		SetMapToCurrentZone()
-		self:QueueTextureUpdate()
+		--self:QueueTextureUpdate()
+		self:CheckMap()
 	end,
 	RegisterModule = function(self, module)
 		if not module then return end
